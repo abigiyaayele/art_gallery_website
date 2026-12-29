@@ -78,7 +78,7 @@ export function ArtworkPage() {
             </>
           )}
         </nav>
-        <div className="grid gap-10 lg:grid-cols-[1.4fr_1fr]">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
           <Gallery images={a.images} title={a.title} />
           <div className="space-y-8">
             <div>
