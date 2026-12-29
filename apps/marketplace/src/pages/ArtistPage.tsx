@@ -14,7 +14,7 @@ export function ArtistPage() {
   const a = artist.data;
 
   useEffect(() => {
-    if (a) setMeta(`${a.name}: artworks for sale | ${info.data?.marketplaceName ?? 'Art Marketplace'}`, (a.tagline || a.bio).slice(0, 160));
+    if (a) setMeta(`${a.name}: artworks for sale | ${info.data?.marketplaceName ?? 'Tibeb Art'}`, (a.tagline || a.bio).slice(0, 160));
   }, [a, info.data]);
 
   if (artist.isLoading) return <Spinner />;

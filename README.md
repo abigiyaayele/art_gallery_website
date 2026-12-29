@@ -100,7 +100,9 @@ Artists can sign up themselves and list their work on a shared marketplace.
 
 ## Marketplace site (phase 2: browse and search)
 
-`apps/marketplace` is the site buyers use, on the marketplace's own domain. It reads only live
+`apps/marketplace` is the site buyers use. It is called **Tibeb Art** and will live on
+`tibebart.com` (register the domain, then add it to the marketplace's Vercel project). An admin can
+change the name and domain under *Admin → Marketplace settings*. It reads only live
 listings of published artworks from active artists, through `/public/marketplace/*`.
 
 - **Home**: newest work, styles, price shortcuts and featured artists.

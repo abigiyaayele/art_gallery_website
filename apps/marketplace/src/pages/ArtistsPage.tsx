@@ -15,7 +15,7 @@ export function ArtistsPage() {
     const t = setTimeout(() => setDebounced(q.trim()), 250);
     return () => clearTimeout(t);
   }, [q]);
-  useEffect(() => setMeta(`Artists | ${info.data?.marketplaceName ?? 'Art Marketplace'}`), [info.data]);
+  useEffect(() => setMeta(`Artists | ${info.data?.marketplaceName ?? 'Tibeb Art'}`), [info.data]);
 
   return (
     <Container className="py-10">

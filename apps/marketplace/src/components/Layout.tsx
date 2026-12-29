@@ -43,7 +43,7 @@ export function SearchBox({ autoFocus = false, size = 'md' }: { autoFocus?: bool
 
 export function Layout() {
   const info = useInfo();
-  const name = info.data?.marketplaceName ?? 'Art Marketplace';
+  const name = info.data?.marketplaceName ?? 'Tibeb Art';
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
 

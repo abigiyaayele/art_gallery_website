@@ -59,7 +59,7 @@ export async function GET(request: Request): Promise<Response> {
   try {
     if (!api || !/^[a-z0-9-]{1,80}$/.test(artist) || (kind === 'art' && !/^[a-z0-9-]{1,80}$/.test(slug))) return send(html);
     const info = await getJson<{ marketplaceName: string }>(`${api}/public/marketplace/info`);
-    const site = info?.marketplaceName ?? 'Art Marketplace';
+    const site = info?.marketplaceName ?? 'Tibeb Art';
 
     if (kind === 'art') {
       const a = await getJson<MarketplaceArtworkDto>(`${api}/public/marketplace/artworks/${artist}/${slug}`);

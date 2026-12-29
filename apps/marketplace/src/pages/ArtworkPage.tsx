@@ -44,7 +44,7 @@ export function ArtworkPage() {
   const a = artwork.data;
 
   useEffect(() => {
-    if (a) setMeta(`${a.seoTitle} | ${info.data?.marketplaceName ?? 'Art Marketplace'}`, a.seoDescription);
+    if (a) setMeta(`${a.seoTitle} | ${info.data?.marketplaceName ?? 'Tibeb Art'}`, a.seoDescription);
   }, [a, info.data]);
 
   if (artwork.isLoading) return <Spinner />;

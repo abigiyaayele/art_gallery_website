@@ -59,7 +59,7 @@ export function BrowsePage() {
 
   const q = params.get('q');
   useEffect(() => {
-    const name = info.data?.marketplaceName ?? 'Art Marketplace';
+    const name = info.data?.marketplaceName ?? 'Tibeb Art';
     setMeta(q ? `“${q}”: art for sale on ${name}` : `Browse original art for sale on ${name}`);
   }, [q, info.data]);
 
