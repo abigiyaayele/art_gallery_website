@@ -1,5 +1,8 @@
 import type {
   ApplicationStatus,
+  AssetDto,
+  Discount,
+  MarketplaceSearchQuery,
   ArtistApplicationInput,
   ListingDetailsInput,
   ListingStatus,
@@ -96,4 +99,73 @@ export interface CoverImages {
 /** Whether the artist can take payments (Chapa connected). */
 export interface PaymentsStatus {
   enabled(tenantId: string): Promise<boolean>;
+}
+
+// ---- Public marketplace -------------------------------------------------------
+
+export interface CardRecord {
+  tenantId: string;
+  artistSlug: string;
+  artistName: string;
+  artistLocation: string;
+  slug: string;
+  title: string;
+  medium: string;
+  year: number | null;
+  widthCm: number | null;
+  heightCm: number | null;
+  style: string;
+  subject: string;
+  priceCents: number | null;
+  currency: string;
+  discount: Discount | null;
+  sold: boolean;
+  coverAssetId: string | null;
+}
+
+export interface ArtworkDetailRecord extends CardRecord {
+  artworkId: string;
+  description: string;
+  story: string;
+  tags: string[];
+  seoTitle: string;
+  seoDescription: string;
+  depthCm: number | null;
+  weightKg: number | null;
+  framed: boolean;
+  readyToHang: boolean;
+  imageIds: string[];
+  shipsFromCountry: string;
+  handlingDays: number;
+}
+
+export interface ArtistRecord {
+  tenantId: string;
+  slug: string;
+  name: string;
+  location: string;
+  tagline: string;
+  bio: string;
+  statement: string;
+  photoAssetId: string | null;
+  artworkCount: number;
+  primaryHost: string | null;
+}
+
+export interface BrowseRepository {
+  search(query: MarketplaceSearchQuery): Promise<{ items: CardRecord[]; total: number }>;
+  artwork(artistSlug: string, artworkSlug: string): Promise<ArtworkDetailRecord | undefined>;
+  /** Live works similar to this one (same style or subject), from any artist but this one. */
+  similar(artwork: ArtworkDetailRecord, limit: number): Promise<CardRecord[]>;
+  artists(query: { q?: string; limit: number }): Promise<ArtistRecord[]>;
+  artist(slug: string): Promise<ArtistRecord | undefined>;
+  styleCounts(): Promise<{ name: string; count: number }[]>;
+  sitemap(): Promise<{ path: string; updatedAt: Date }[]>;
+  /** The tenant behind a live listing, for inquiries. */
+  liveListing(artistSlug: string, artworkSlug: string): Promise<{ tenantId: string } | undefined>;
+}
+
+/** Public (unsigned, cacheable) image URLs; artwork images are public once published. */
+export interface PublicImages {
+  describe(tenantId: string, assetIds: string[]): Promise<Map<string, AssetDto>>;
 }
