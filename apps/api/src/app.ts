@@ -14,6 +14,7 @@ import { siteRoutes } from './modules/site/presentation/routes.js';
 import { publicCatalogRoutes } from './modules/catalog/presentation/public-routes.js';
 import { catalogRoutes } from './modules/catalog/presentation/routes.js';
 import { identityRoutes } from './modules/identity/presentation/routes.js';
+import { marketplaceRoutes } from './modules/marketplace/presentation/routes.js';
 import { mediaRoutes } from './modules/media/presentation/routes.js';
 import { tenancyRoutes } from './modules/tenancy/presentation/routes.js';
 import type { Config } from './shared/config.js';
@@ -62,6 +63,7 @@ export async function buildApp(config: Config, container: Container) {
   await app.register(inquiryRoutes(container.inquiries, container.resolver));
   await app.register(analyticsRoutes(container.analytics, container.resolver));
   await app.register(aiRoutes(container.ai));
+  await app.register(marketplaceRoutes(container.marketplace));
 
   return app;
 }

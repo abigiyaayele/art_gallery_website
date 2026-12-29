@@ -1,0 +1,96 @@
+import {
+  applicationStatuses,
+  approveApplicationInput,
+  artistApplicationInput,
+  listingDetailsInput,
+  marketplaceSettingsInput,
+  rejectApplicationInput,
+  rejectListingInput,
+  shopSettingsInput,
+  uuid,
+} from '@platform/contracts';
+import type { FastifyInstance } from 'fastify';
+import { z } from 'zod';
+import { requireActor } from '../../../shared/http/auth.js';
+import { parse } from '../../../shared/http/validate.js';
+import type {
+  ApproveApplication,
+  GetMarketplaceInfo,
+  GetMarketplaceSettings,
+  ListApplications,
+  ListingReview,
+  MarketplaceListings,
+  MarketplaceStatus,
+  RejectApplication,
+  SaveMarketplaceSettings,
+  SubmitApplication,
+} from '../application/use-cases.js';
+
+export interface MarketplaceUseCases {
+  info: GetMarketplaceInfo;
+  getSettings: GetMarketplaceSettings;
+  saveSettings: SaveMarketplaceSettings;
+  apply: SubmitApplication;
+  listApplications: ListApplications;
+  approveApplication: ApproveApplication;
+  rejectApplication: RejectApplication;
+  listings: MarketplaceListings;
+  status: MarketplaceStatus;
+  review: ListingReview;
+}
+
+const idParam = z.object({ id: uuid });
+
+export function marketplaceRoutes(uc: MarketplaceUseCases) {
+  return async (app: FastifyInstance) => {
+    // Public: the sign-up page
+    app.get('/public/marketplace/info', async () => uc.info.execute());
+    app.post('/public/marketplace/applications', { config: { rateLimit: { max: 5, timeWindow: '1 hour' } } }, async (req, reply) => {
+      await uc.apply.execute(parse(artistApplicationInput, req.body));
+      return reply.status(201).send({ ok: true });
+    });
+
+    // Artist: shop, onboarding and listings
+    app.get('/marketplace', async req => uc.status.get(requireActor(req)));
+    app.put('/marketplace/shop', async req => uc.status.saveShop(requireActor(req), parse(shopSettingsInput, req.body)));
+    app.get('/marketplace/listings', async req => uc.listings.summaries(requireActor(req)));
+    app.get('/artworks/:id/listing', async req => uc.listings.get(requireActor(req), parse(idParam, req.params).id));
+    app.put('/artworks/:id/listing', async req =>
+      uc.listings.saveDetails(requireActor(req), parse(idParam, req.params).id, parse(listingDetailsInput, req.body)),
+    );
+    app.post('/artworks/:id/listing/submit', async req => uc.listings.submit(requireActor(req), parse(idParam, req.params).id));
+    app.post('/artworks/:id/listing/withdraw', async req => uc.listings.withdraw(requireActor(req), parse(idParam, req.params).id));
+
+    // Platform admin
+    app.get('/admin/marketplace/settings', async req => uc.getSettings.execute(requireActor(req)));
+    app.put('/admin/marketplace/settings', async req => uc.saveSettings.execute(requireActor(req), parse(marketplaceSettingsInput, req.body)));
+
+    app.get('/admin/applications', async req => {
+      const { status } = parse(z.object({ status: z.enum(applicationStatuses).optional() }), req.query);
+      return uc.listApplications.execute(requireActor(req), status);
+    });
+    app.post('/admin/applications/:id/approve', async (req, reply) => {
+      const tenant = await uc.approveApplication.execute(requireActor(req), parse(idParam, req.params).id, parse(approveApplicationInput, req.body));
+      return reply.status(201).send(tenant);
+    });
+    app.post('/admin/applications/:id/reject', async (req, reply) => {
+      await uc.rejectApplication.execute(requireActor(req), parse(idParam, req.params).id, parse(rejectApplicationInput, req.body).note);
+      return reply.status(204).send();
+    });
+
+    app.get('/admin/listings/review', async req => uc.review.queue(requireActor(req)));
+    app.post('/admin/listings/:id/approve', async (req, reply) => {
+      await uc.review.approve(requireActor(req), parse(idParam, req.params).id);
+      return reply.status(204).send();
+    });
+    app.post('/admin/listings/:id/reject', async (req, reply) => {
+      await uc.review.reject(requireActor(req), parse(idParam, req.params).id, parse(rejectListingInput, req.body).note);
+      return reply.status(204).send();
+    });
+    app.put('/admin/tenants/:id/marketplace-trusted', async (req, reply) => {
+      const { trusted } = parse(z.object({ trusted: z.boolean() }), req.body);
+      await uc.review.setTrusted(requireActor(req), parse(idParam, req.params).id, trusted);
+      return reply.status(204).send();
+    });
+  };
+}

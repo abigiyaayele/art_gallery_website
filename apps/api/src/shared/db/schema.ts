@@ -11,6 +11,10 @@ export interface TenantsTable {
   name: string;
   status: Generated<'active' | 'suspended'>;
   ai_monthly_token_limit: Generated<number>;
+  marketplace_trusted: Generated<boolean>;
+  commission_bps: number | null;
+  ships_from_country: Generated<string>;
+  handling_days: Generated<number>;
   created_at: Timestamp;
   updated_at: Timestamp;
 }
@@ -267,7 +271,57 @@ export interface JournalEntriesTable {
   created_at: Timestamp;
 }
 
+export interface PlatformSettingsTable {
+  id: Generated<boolean>;
+  marketplace_name: Generated<string>;
+  marketplace_domain: Generated<string>;
+  commission_bps: Generated<number>;
+  updated_at: Timestamp;
+}
+
+export interface ArtistApplicationsTable {
+  id: Generated<string>;
+  name: string;
+  email: string;
+  password_hash: string;
+  country: string;
+  city: Generated<string>;
+  mediums: ColumnType<string[], string[] | undefined, string[]>;
+  statement: string;
+  portfolio_links: ColumnType<string[], string[] | undefined, string[]>;
+  status: Generated<'pending' | 'approved' | 'rejected'>;
+  review_note: Generated<string>;
+  tenant_id: string | null;
+  reviewed_by: string | null;
+  reviewed_at: Date | null;
+  created_at: Timestamp;
+}
+
+/** numeric columns arrive from pg as strings. */
+type Decimal = ColumnType<string | null, number | null | undefined, number | null>;
+
+export interface MarketplaceListingsTable {
+  artwork_id: string;
+  tenant_id: string;
+  status: Generated<'not_listed' | 'in_review' | 'live' | 'rejected'>;
+  review_note: Generated<string>;
+  width_cm: Decimal;
+  height_cm: Decimal;
+  depth_cm: Decimal;
+  weight_kg: Decimal;
+  framed: Generated<boolean>;
+  ready_to_hang: Generated<boolean>;
+  style: Generated<string>;
+  subject: Generated<string>;
+  submitted_at: Date | null;
+  reviewed_at: Date | null;
+  updated_at: Timestamp;
+}
+
 export interface Database {
+  platform_settings: PlatformSettingsTable;
+  artist_applications: ArtistApplicationsTable;
+  marketplace_listings: MarketplaceListingsTable;
   site_pages: SitePagesTable;
   inquiries: InquiriesTable;
   tenant_secrets: TenantSecretsTable;
@@ -301,3 +355,5 @@ export type ArtworkRow = Selectable<ArtworksTable>;
 export type CategoryRow = Selectable<CategoriesTable>;
 export type OrderRow = Selectable<OrdersTable>;
 export type InquiryRow = Selectable<InquiriesTable>;
+export type ArtistApplicationRow = Selectable<ArtistApplicationsTable>;
+export type MarketplaceListingRow = Selectable<MarketplaceListingsTable>;

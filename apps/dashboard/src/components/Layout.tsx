@@ -1,6 +1,10 @@
 import {
   Brush,
   Building2,
+  ClipboardCheck,
+  Store,
+  SlidersHorizontal,
+  UserPlus,
   FolderTree,
   CircleDollarSign,
   Globe,
@@ -36,6 +40,7 @@ const groups = [
     items: [
       { to: '/pricing', label: 'Pricing & discounts', icon: Tag },
       { to: '/sold', label: 'Sold work', icon: CircleDollarSign },
+      { to: '/marketplace', label: 'Marketplace', icon: Store },
       { to: '/shop', label: 'Shop & orders', icon: ShoppingBag },
       { to: '/inquiries', label: 'Inquiries', icon: Inbox },
     ],
@@ -55,6 +60,13 @@ const groups = [
       { to: '/settings', label: 'Settings', icon: Settings },
     ],
   },
+];
+
+const adminLinks = [
+  { to: '/admin/applications', label: 'Applications', icon: UserPlus },
+  { to: '/admin/listings', label: 'Listing review', icon: ClipboardCheck },
+  { to: '/admin/tenants', label: 'Tenants', icon: Building2 },
+  { to: '/admin/marketplace', label: 'Marketplace settings', icon: SlidersHorizontal },
 ];
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
@@ -140,10 +152,14 @@ export function Layout() {
       {session?.user.isPlatformAdmin && (
         <div className="mb-4">
           <p className="eyebrow mb-1.5 px-3 text-stone-400">Platform</p>
-          <NavLink to="/admin/tenants" onClick={() => setOpen(false)} className={linkClass}>
-            <Building2 size={16} strokeWidth={1.75} className="text-stone-400" />
-            Tenants
-          </NavLink>
+          <div className="space-y-0.5">
+            {adminLinks.map(item => (
+              <NavLink key={item.to} to={item.to} onClick={() => setOpen(false)} className={linkClass}>
+                <item.icon size={16} strokeWidth={1.75} className="text-stone-400" />
+                {item.label}
+              </NavLink>
+            ))}
+          </div>
         </div>
       )}
       <div className="mt-auto flex items-center gap-3 rounded-xl border border-stone-200/80 bg-white/70 p-3 text-sm">

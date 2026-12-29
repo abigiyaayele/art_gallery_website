@@ -46,6 +46,12 @@ import * as media from './modules/media/application/use-cases.js';
 import { KyselyAssetRepository } from './modules/media/infrastructure/asset-repository.js';
 import { MemoryObjectStorage, S3ObjectStorage } from './modules/media/infrastructure/object-storage.js';
 import { SharpImageProcessor } from './modules/media/infrastructure/sharp-image-processor.js';
+import * as marketplace from './modules/marketplace/application/use-cases.js';
+import {
+  KyselyApplicationRepository,
+  KyselyListingRepository,
+  KyselyPlatformSettingsRepository,
+} from './modules/marketplace/infrastructure/repositories.js';
 import * as tenancy from './modules/tenancy/application/use-cases.js';
 import { KyselyDomainRepository, KyselyTenantRepository } from './modules/tenancy/infrastructure/repositories.js';
 
@@ -190,6 +196,30 @@ export function buildContainer(config: Config, db: Db, infra: Infrastructure = d
     },
   };
 
+  // Marketplace: approval creates the workspace through tenancy; listings sit
+  // beside catalog artworks and read cover images through media.
+  const onboardTenant = new tenancy.OnboardTenant(tenants, domains, users, hasher, config.PLATFORM_DOMAIN);
+  const platformSettings = new KyselyPlatformSettingsRepository(db);
+  const applications = new KyselyApplicationRepository(db);
+  const listingRepo = new KyselyListingRepository(db);
+  const workspaces: marketplace.WorkspaceCreator = {
+    create: (actor, input) => onboardTenant.executeWithHash(actor, input),
+    slugTaken: async slug => !!(await tenants.findBySlug(slug)),
+    emailHasAccount: async email => !!(await users.findByEmail(email)),
+    seedProfile: (tenantId, application) => listingRepo.seedProfile(tenantId, application),
+  };
+  const covers = {
+    thumbs: async (tenantId: string, ids: string[]) => {
+      const described = await artworkImages.describe(tenantId, ids, true);
+      const out = new Map<string, string>();
+      for (const [id, dto] of described) {
+        const url = dto.urls.thumb ?? dto.urls.medium;
+        if (url) out.set(id, url);
+      }
+      return out;
+    },
+  };
+
   return {
     config,
     jobs,
@@ -208,7 +238,7 @@ export function buildContainer(config: Config, db: Db, infra: Infrastructure = d
       removeMember: new identity.RemoveMember(memberships),
     },
     tenancy: {
-      onboard: new tenancy.OnboardTenant(tenants, domains, users, hasher, config.PLATFORM_DOMAIN),
+      onboard: onboardTenant,
       listTenants: new tenancy.ListTenants(tenants),
       setStatus: new tenancy.SetTenantStatus(tenants, resolver),
       current: new tenancy.GetCurrentTenant(tenants),
@@ -278,6 +308,18 @@ export function buildContainer(config: Config, db: Db, infra: Infrastructure = d
       addJournal: new ai.AddJournalEntry(aiDeps),
       deleteJournal: new ai.DeleteJournalEntry(aiDeps),
       weeklySummary: new ai.WriteWeeklySummary(aiDeps),
+    },
+    marketplace: {
+      info: new marketplace.GetMarketplaceInfo(platformSettings),
+      getSettings: new marketplace.GetMarketplaceSettings(platformSettings),
+      saveSettings: new marketplace.SaveMarketplaceSettings(platformSettings),
+      apply: new marketplace.SubmitApplication(applications, hasher),
+      listApplications: new marketplace.ListApplications(applications, workspaces),
+      approveApplication: new marketplace.ApproveApplication(applications, workspaces),
+      rejectApplication: new marketplace.RejectApplication(applications),
+      listings: new marketplace.MarketplaceListings(listingRepo, covers),
+      status: new marketplace.MarketplaceStatus(listingRepo, platformSettings, paymentCredentials),
+      review: new marketplace.ListingReview(listingRepo, covers),
     },
     analytics: {
       recordView: new analytics.RecordPageView(analyticsRepo),
