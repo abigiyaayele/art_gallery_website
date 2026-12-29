@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Navigate } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { ErrorText, Field } from '../components/ui';
 import { useAuth } from '../lib/auth';
 
@@ -60,6 +60,12 @@ export function LoginPage() {
           <button className="btn-primary w-full py-2.5" disabled={busy}>
             {busy ? 'Signing in…' : 'Sign in'}
           </button>
+          <p className="text-center text-sm text-stone-500">
+            New artist?{' '}
+            <Link to="/apply" className="font-medium text-stone-900 underline">
+              Apply to sell
+            </Link>
+          </p>
         </form>
       </div>
     </div>

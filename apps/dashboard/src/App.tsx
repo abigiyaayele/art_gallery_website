@@ -3,7 +3,12 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { Layout } from './components/Layout';
 import { Spinner } from './components/ui';
 import { useAuth } from './lib/auth';
+import { ApplicationsPage } from './pages/admin/ApplicationsPage';
+import { ListingReviewPage } from './pages/admin/ListingReviewPage';
+import { MarketplaceSettingsPage } from './pages/admin/MarketplaceSettingsPage';
 import { TenantsPage } from './pages/admin/TenantsPage';
+import { ApplyPage } from './pages/ApplyPage';
+import { MarketplacePage } from './pages/MarketplacePage';
 import { ArtworkEditorPage } from './pages/ArtworkEditorPage';
 import { ArtworksPage } from './pages/ArtworksPage';
 import { CategoriesPage } from './pages/CategoriesPage';
@@ -37,6 +42,7 @@ export function App() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/apply" element={<ApplyPage />} />
       <Route
         element={
           <RequireAuth>
@@ -52,6 +58,7 @@ export function App() {
         <Route path="pricing" element={<PricingPage />} />
         <Route path="sold" element={<SoldPage />} />
         <Route path="shop" element={<ShopPage />} />
+        <Route path="marketplace" element={<MarketplacePage />} />
         <Route path="inquiries" element={<InquiriesPage />} />
         <Route path="website" element={<WebsitePage />} />
         <Route path="profile" element={<ProfilePage />} />
@@ -59,6 +66,9 @@ export function App() {
         <Route path="goals" element={<GoalsPage />} />
         <Route path="settings" element={<SettingsPage />} />
         <Route path="admin/tenants" element={<TenantsPage />} />
+        <Route path="admin/applications" element={<ApplicationsPage />} />
+        <Route path="admin/listings" element={<ListingReviewPage />} />
+        <Route path="admin/marketplace" element={<MarketplaceSettingsPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>

@@ -7,6 +7,7 @@ import { ImagePicker } from '../components/ImagePicker';
 import { Badge, ErrorText, Field, PageHeader, Spinner } from '../components/ui';
 import { api } from '../lib/api';
 import { AiCopyPanel } from '../components/AiCopyPanel';
+import { MarketplacePanel } from '../components/MarketplacePanel';
 import { statusLabel, statusTone, useArtwork, useArtworkAction, useCategories } from '../lib/catalog';
 import { fromCents, money, toCents } from '../lib/format';
 
@@ -299,6 +300,7 @@ export function ArtworkEditorPage() {
               Feature on the home page
             </label>
           </section>
+          {current && <MarketplacePanel artworkId={current.id} />}
           {current && <AiCopyPanel artwork={current} />}
           {current && (
             <button

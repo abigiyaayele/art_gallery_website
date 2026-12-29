@@ -7,3 +7,4 @@ export * from './site.js';
 export * from './commerce.js';
 export * from './analytics.js';
 export * from './ai.js';
+export * from './marketplace.js';

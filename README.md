@@ -78,6 +78,28 @@ Checks: `pnpm typecheck`, `pnpm lint`, `pnpm test` (API tests need the `platform
 4. Optional: in **Settings** they add a custom domain (point its DNS A record at the server) and
    connect Chapa to take payments online. Until then the site shows "Inquire to buy".
 
+## Marketplace (phase 1: artist sign-up and listings)
+
+Artists can sign up themselves and list their work on a shared marketplace.
+
+- **Apply.** Artists apply at `/apply` on the dashboard with their name, email, a password they
+  choose, location, mediums, a short statement and links to their work. The form is rate-limited
+  and has a honeypot field for bots.
+- **Approve.** Platform admins review applications in **Applications**. Approving one creates the
+  workspace, owner login (with the password the artist chose), website and subdomain, and copies
+  the artist's location and statement onto their profile. Rejecting keeps a note.
+- **List.** In the artwork editor, the **Marketplace** panel collects what buyers filter by and
+  shipping needs: width, height, depth, weight, framed, ready to hang, style and subject. It lists
+  what is still missing, then sends the artwork to **Listing review**. Admins approve it (live) or
+  send it back with a note. Trusted artists skip review.
+- **Get ready.** The artist's **Marketplace** page shows an onboarding checklist (profile, ships-from
+  country, payments, first listing), shipping settings and every artwork's listing status.
+- **Settings.** **Marketplace settings** holds the marketplace's name, its domain and the platform
+  commission, which is kept between 1% and 2% (default 1.5%).
+
+The buyer-facing marketplace site, checkout with commission split, offers and payouts come in
+later phases.
+
 ## Add a website theme
 
 1. Add the key to `themeKeys` in `packages/contracts/src/site.ts`.

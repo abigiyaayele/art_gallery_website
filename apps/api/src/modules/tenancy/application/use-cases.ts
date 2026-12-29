@@ -18,6 +18,21 @@ export class OnboardTenant {
 
   async execute(actor: Actor | undefined, input: OnboardTenantInput): Promise<TenantDto> {
     assertPlatformAdmin(actor);
+    const { password, ...owner } = input.owner;
+    return this.create({ ...input, owner }, () => this.hasher.hash(password));
+  }
+
+  /**
+   * Onboards an artist whose password was chosen (and hashed) when they applied.
+   * An email that already has an account keeps that account and its password.
+   */
+  async executeWithHash(actor: Actor | undefined, input: Omit<OnboardTenantInput, 'owner'> & { owner: { email: string; name: string; passwordHash: string } }) {
+    assertPlatformAdmin(actor);
+    const { passwordHash, ...owner } = input.owner;
+    return this.create({ ...input, owner }, async () => passwordHash);
+  }
+
+  private async create(input: Omit<OnboardTenantInput, 'owner'> & { owner: { email: string; name: string } }, passwordHash: () => Promise<string>) {
     assertSlugAllowed(input.slug);
     if (await this.tenants.findBySlug(input.slug)) throw new ConflictError('That slug is already taken');
     const hostname = platformSubdomain(input.slug, this.platformDomain);
@@ -29,9 +44,7 @@ export class OnboardTenant {
       slug: input.slug,
       themeKey: input.themeKey,
       hostname,
-      owner: existing
-        ? { existingUserId: existing.id }
-        : { email: input.owner.email, name: input.owner.name, passwordHash: await this.hasher.hash(input.owner.password) },
+      owner: existing ? { existingUserId: existing.id } : { email: input.owner.email, name: input.owner.name, passwordHash: await passwordHash() },
     });
   }
 }
