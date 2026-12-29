@@ -46,7 +46,9 @@ import * as media from './modules/media/application/use-cases.js';
 import { KyselyAssetRepository } from './modules/media/infrastructure/asset-repository.js';
 import { MemoryObjectStorage, S3ObjectStorage } from './modules/media/infrastructure/object-storage.js';
 import { SharpImageProcessor } from './modules/media/infrastructure/sharp-image-processor.js';
+import { BrowseMarketplace } from './modules/marketplace/application/browse.js';
 import * as marketplace from './modules/marketplace/application/use-cases.js';
+import { KyselyBrowseRepository } from './modules/marketplace/infrastructure/browse-repository.js';
 import {
   KyselyApplicationRepository,
   KyselyListingRepository,
@@ -220,6 +222,14 @@ export function buildContainer(config: Config, db: Db, infra: Infrastructure = d
     },
   };
 
+  const submitInquiry = new inquiries.SubmitInquiry(inquiryRepo, new KyselyArtworkLookup(db));
+  const browse = new BrowseMarketplace(
+    new KyselyBrowseRepository(db),
+    { describe: (tenantId, ids) => artworkImages.describe(tenantId, ids, false) },
+    platformSettings,
+    { submit: (tenantId, input) => submitInquiry.execute(tenantId, { kind: 'purchase', subject: '', details: { source: 'marketplace' }, ...input }) },
+  );
+
   return {
     config,
     jobs,
@@ -289,7 +299,7 @@ export function buildContainer(config: Config, db: Db, infra: Infrastructure = d
       removePaymentSettings: new commerce.RemovePaymentSettings(paymentCredentials),
     },
     inquiries: {
-      submit: new inquiries.SubmitInquiry(inquiryRepo, new KyselyArtworkLookup(db)),
+      submit: submitInquiry,
       list: new inquiries.ListInquiries(inquiryRepo),
       update: new inquiries.UpdateInquiry(inquiryRepo),
     },
@@ -320,6 +330,7 @@ export function buildContainer(config: Config, db: Db, infra: Infrastructure = d
       listings: new marketplace.MarketplaceListings(listingRepo, covers),
       status: new marketplace.MarketplaceStatus(listingRepo, platformSettings, paymentCredentials),
       review: new marketplace.ListingReview(listingRepo, covers),
+      browse,
     },
     analytics: {
       recordView: new analytics.RecordPageView(analyticsRepo),

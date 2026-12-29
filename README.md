@@ -57,6 +57,7 @@ pnpm --filter @platform/api import:seifu             # optional: Seifu's 35 pain
 pnpm dev:api          # http://localhost:4000
 pnpm dev:dashboard    # http://localhost:5173
 pnpm dev:web          # http://seifu.localhost:3000 and http://artist-b.localhost:3000
+pnpm dev:marketplace  # http://localhost:5174
 ```
 
 Demo logins (from the seed): `admin@example.com` / the `ADMIN_PASSWORD` you set,
@@ -97,8 +98,24 @@ Artists can sign up themselves and list their work on a shared marketplace.
 - **Settings.** **Marketplace settings** holds the marketplace's name, its domain and the platform
   commission, which is kept between 1% and 2% (default 1.5%).
 
-The buyer-facing marketplace site, checkout with commission split, offers and payouts come in
-later phases.
+## Marketplace site (phase 2: browse and search)
+
+`apps/marketplace` is the site buyers use, on the marketplace's own domain. It reads only live
+listings of published artworks from active artists, through `/public/marketplace/*`.
+
+- **Home**: newest work, styles, price shortcuts and featured artists.
+- **Browse** (`/art`): search by title, artist, medium, style or tags, and filter by style, subject,
+  size, orientation, price (in one currency), ships-from country and availability. Filters live in
+  the URL, so a filtered page can be shared.
+- **Artwork** (`/art/:artist/:artwork`): photos, price, size in cm and inches, shipping notes,
+  details, the artist, more from the artist and similar work. "Ask to buy" sends an inquiry to the
+  artist's dashboard inbox until checkout arrives.
+- **Artists** (`/artists`) and **artist pages** (`/artists/:artist`) with bio, statement, a link to
+  the artist's own website, and available and sold work.
+- **SEO**: on Vercel, artwork and artist pages are served with their own title, description,
+  Open Graph image and schema.org data, and `/sitemap.xml` lists every live page.
+
+Checkout with the commission split, offers and payouts come in later phases.
 
 ## Add a website theme
 
@@ -123,6 +140,7 @@ image storage of its own that fits, so Postgres and S3-compatible storage come f
 | `seifu-api` | `apps/api` | The API as one Vercel function (`api/index.js`, built from `src/vercel.ts`) |
 | `seifu-arts` | `apps/web` | The public website; `api/proxy.ts` forwards `/api/*` to the API |
 | `seifu-dashboard` | `apps/dashboard` | The dashboard; `api/proxy.ts` forwards `/api/*` so the login cookie stays same-origin |
+| `seifu-marketplace` | `apps/marketplace` | The marketplace buyers browse; `api/page.ts` fills in page titles and previews, `api/sitemap.ts` serves the sitemap |
 
 Each app's `vercel.json` holds its build settings, so on import only the Root Directory needs
 choosing. Pushing to `main` deploys all three; pull requests get preview deploys.
@@ -163,6 +181,9 @@ in the browser first, because Vercel caps request bodies at 4.5 MB.
 Settings and in Vercel), remove `SITE_TENANT_HOST` and the visitor's host picks the artist again.
 
 **4. Dashboard project** (`apps/dashboard`): `API_URL=https://seifu-api.vercel.app`.
+
+**4b. Marketplace project** (`apps/marketplace`): `API_URL=https://seifu-api.vercel.app` and
+`VITE_DASHBOARD_URL=https://seifu-dashboard.vercel.app` (where the "Sell your art" links go).
 
 **5. Seifu's paintings.** Add the API's `DATABASE_URL` (session pooler), `JWT_SECRET`,
 `ENCRYPTION_KEY` and `S3_*` values as GitHub Actions secrets, then run *Actions → Import Seifu's

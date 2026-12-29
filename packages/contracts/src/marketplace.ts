@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { email, password } from './auth.js';
+import type { Price } from './catalog.js';
 import { slug } from './common.js';
 
 const text = (max: number) => z.string().trim().max(max);
@@ -166,4 +167,130 @@ export interface MarketplaceStatusDto {
   shop: { shipsFromCountry: string; handlingDays: number };
   steps: OnboardingStepDto[];
   counts: Record<ListingStatus, number>;
+}
+
+// ---- Public marketplace (buyers) -----------------------------------------------
+
+export const sizeBands = ['small', 'medium', 'large'] as const;
+/** Longest side: small up to 50 cm, medium up to 100 cm, large above. */
+export const sizeBandLimits = { small: [0, 50], medium: [50, 100], large: [100, 100000] } as const;
+
+export const marketplaceSorts = ['newest', 'price_asc', 'price_desc'] as const;
+
+const optionalText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .optional()
+    .transform(v => v || undefined);
+
+export const marketplaceSearchQuery = z.object({
+  q: optionalText(100),
+  style: z.enum(artStyles).optional(),
+  subject: z.enum(artSubjects).optional(),
+  orientation: z.enum(['portrait', 'landscape', 'square']).optional(),
+  size: z.enum(sizeBands).optional(),
+  /** Price filters apply in this currency only; prices in other currencies are left out when it is set. */
+  currency: z.enum(['USD', 'ETB', 'EUR', 'GBP']).optional(),
+  minPrice: z.coerce.number().min(0).optional(),
+  maxPrice: z.coerce.number().min(0).optional(),
+  country: optionalText(80),
+  artist: slug.optional(),
+  includeSold: z.coerce.boolean().default(false),
+  sort: z.enum(marketplaceSorts).default('newest'),
+  limit: z.coerce.number().int().min(1).max(60).default(24),
+  offset: z.coerce.number().int().min(0).default(0),
+});
+export type MarketplaceSearchQuery = z.infer<typeof marketplaceSearchQuery>;
+
+export interface MarketplaceImageDto {
+  alt: string;
+  width: number | null;
+  height: number | null;
+  thumb: string;
+  medium: string;
+  large: string;
+}
+
+export interface MarketplaceArtistRefDto {
+  slug: string;
+  name: string;
+  location: string;
+}
+
+export interface MarketplaceArtworkCardDto {
+  slug: string;
+  title: string;
+  artist: MarketplaceArtistRefDto;
+  medium: string;
+  year: number | null;
+  widthCm: number | null;
+  heightCm: number | null;
+  orientation: Orientation | null;
+  style: string;
+  subject: string;
+  price: Price | null;
+  sold: boolean;
+  image: MarketplaceImageDto | null;
+}
+
+export interface MarketplaceArtworkDto extends MarketplaceArtworkCardDto {
+  description: string;
+  story: string;
+  tags: string[];
+  depthCm: number | null;
+  weightKg: number | null;
+  framed: boolean;
+  readyToHang: boolean;
+  images: MarketplaceImageDto[];
+  seoTitle: string;
+  seoDescription: string;
+  shipsFromCountry: string;
+  handlingDays: number;
+  artistProfile: MarketplaceArtistCardDto;
+  moreFromArtist: MarketplaceArtworkCardDto[];
+  similar: MarketplaceArtworkCardDto[];
+}
+
+export interface MarketplaceArtistCardDto {
+  slug: string;
+  name: string;
+  location: string;
+  tagline: string;
+  photoUrl: string | null;
+  artworkCount: number;
+  covers: string[];
+}
+
+export interface MarketplaceArtistDto extends MarketplaceArtistCardDto {
+  bio: string;
+  statement: string;
+  /** The artist's own website. */
+  websiteUrl: string | null;
+  artworks: MarketplaceArtworkCardDto[];
+}
+
+export interface MarketplaceHomeDto {
+  marketplaceName: string;
+  newest: MarketplaceArtworkCardDto[];
+  artists: MarketplaceArtistCardDto[];
+  styles: { name: string; count: number }[];
+  totalArtworks: number;
+}
+
+export const marketplaceInquiryInput = z.object({
+  artist: slug,
+  artwork: z.string().min(1).max(80),
+  name: text(120).min(1),
+  email,
+  phone: text(40).default(''),
+  message: text(5000).min(1),
+  website: z.string().max(500).optional(),
+});
+export type MarketplaceInquiryInput = z.infer<typeof marketplaceInquiryInput>;
+
+export interface MarketplaceSitemapEntry {
+  path: string;
+  updatedAt: string;
 }
